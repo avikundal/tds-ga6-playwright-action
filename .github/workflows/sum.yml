@@ -1,0 +1,32 @@
+name: GA6 Playwright Table Sum
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Playwright - 24f2006551@ds.study.iitm.ac.in
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+      - name: Scrape seeded tables and print total
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage();
+            let total = 0;
+            for (let seed = 20; seed <= 29; seed++) {
+              await page.goto('https://sanand0.github.io/tdsdata/js_table/?seed=' + seed, { waitUntil: 'networkidle' });
+              await page.waitForSelector('table');
+              const values = await page.locator('table td').allTextContents();
+              total += values.reduce((sum, value) => sum + Number(value.trim()), 0);
+            }
+            console.log('Total sum:', total);
+            await browser.close();
+          })();
+          NODE
